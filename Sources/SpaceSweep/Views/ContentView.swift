@@ -12,7 +12,11 @@ struct ContentView: View {
             SidebarView(selection: $model.selectedCategoryID)
                 .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 320)
         } detail: {
+            // Give the detail column an explicit, modest minimum. Without it, NavigationSplitView takes the
+            // detail's intrinsic minimum (the table's column minimums plus the footer), and when that doesn't fit
+            // next to the sidebar it collapses the sidebar, which also throws away the sidebar's scroll position.
             detail
+                .navigationSplitViewColumnWidth(min: 560, ideal: 760)
         }
         .sheet(isPresented: $model.showDeleteSheet) {
             DeleteSheet()

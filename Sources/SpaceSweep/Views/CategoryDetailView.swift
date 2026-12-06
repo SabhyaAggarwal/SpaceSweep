@@ -98,23 +98,30 @@ struct CategoryDetailView: View {
                     }
                     if !category.paths.isEmpty {
                         DisclosureGroup(isExpanded: $showPaths) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                ForEach(category.paths.filter { FileManager.default.fileExists(atPath: $0) }, id: \.self) { p in
-                                    HStack(spacing: 6) {
-                                        Text(PathUtils.abbreviate(p))
-                                            .font(.system(.caption, design: .monospaced))
-                                            .textSelection(.enabled)
-                                        Button {
-                                            MacServices.reveal([p])
-                                        } label: {
-                                            Image(systemName: "arrow.up.forward.square")
+                            // Some categories list dozens of folders; scroll them in a short box so expanding
+                            // "Locations" doesn't push the table off the bottom of the window.
+                            let existing = category.paths.filter { FileManager.default.fileExists(atPath: $0) }
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    ForEach(existing, id: \.self) { p in
+                                        HStack(spacing: 6) {
+                                            Text(PathUtils.abbreviate(p))
+                                                .font(.system(.caption, design: .monospaced))
+                                                .textSelection(.enabled)
+                                            Button {
+                                                MacServices.reveal([p])
+                                            } label: {
+                                                Image(systemName: "arrow.up.forward.square")
+                                            }
+                                            .buttonStyle(.plain)
+                                            .foregroundStyle(.secondary)
+                                            .help("Reveal in Finder")
                                         }
-                                        .buttonStyle(.plain)
-                                        .foregroundStyle(.secondary)
-                                        .help("Reveal in Finder")
                                     }
                                 }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
+                            .frame(height: min(CGFloat(existing.count) * 18 + 4, 120))
                             .padding(.top, 4)
                         } label: {
                             Text("Locations")
@@ -187,27 +194,27 @@ struct CategoryDetailView: View {
             TableColumn("Name", value: \.name) { entry in
                 EntryNameCell(entry: entry, showPath: category.kind.showsPathInName)
             }
-            .width(min: 220, ideal: 360)
+            .width(min: 160, ideal: 360)
 
             TableColumn("Size", value: \.size) { entry in
                 SizeText(bytes: entry.size)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .width(min: 70, ideal: 90, max: 110)
+            .width(min: 60, ideal: 90, max: 110)
 
             TableColumn("Last Opened", value: \.lastUsedSortKey) { entry in
                 Text(AgeFormatter.relative(entry.lastUsed))
                     .foregroundStyle(ageColor(entry))
                     .help(entry.accessed.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "No access time recorded")
             }
-            .width(min: 100, ideal: 130, max: 170)
+            .width(min: 80, ideal: 130, max: 170)
 
             TableColumn("Modified", value: \.modifiedSortKey) { entry in
                 Text(entry.modified.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "—")
                     .foregroundStyle(.secondary)
             }
-            .width(min: 90, ideal: 110, max: 140)
+            .width(min: 70, ideal: 110, max: 140)
 
             TableColumn("Risk") { entry in
                 RiskBadge(risk: entry.risk ?? category.risk, compact: true)
@@ -218,7 +225,7 @@ struct CategoryDetailView: View {
                 Text(entry.kind)
                     .foregroundStyle(.secondary)
             }
-            .width(min: 50, ideal: 70, max: 100)
+            .width(min: 40, ideal: 70, max: 100)
 
             TableColumn("Location", value: \.path) { entry in
                 Text(PathUtils.abbreviate((entry.path as NSString).deletingLastPathComponent))
@@ -227,7 +234,7 @@ struct CategoryDetailView: View {
                     .truncationMode(.middle)
                     .help(entry.path)
             }
-            .width(min: 140, ideal: 260)
+            .width(min: 80, ideal: 260)
         }
         .contextMenu(forSelectionType: String.self) { ids in
             let picked = rows.filter { ids.contains($0.id) }
@@ -337,15 +344,18 @@ struct CategoryDetailView: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
-            .frame(width: 240)
+            .frame(minWidth: 120, idealWidth: 240, maxWidth: 240)
             .disabled(result == nil || result!.entries.isEmpty)
             if isScanning {
                 ProgressView().controlSize(.small)
                 ScanProgressLabel(categoryID: category.id)
+                    .layoutPriority(-1)
             } else if let result {
                 Text("\(rows.count) of \(result.entries.count) shown · \(ByteFormatter.string(rows.reduce(0) { $0 + $1.size }))")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .layoutPriority(-1)
             }
             Spacer()
             let selected = model.selectedEntries(in: category.id)
@@ -353,6 +363,7 @@ struct CategoryDetailView: View {
                 Text("\(selected.count) selected · \(ByteFormatter.string(model.selectedSize(in: category.id)))")
                     .font(.callout.weight(.medium))
                     .monospacedDigit()
+                    .lineLimit(1)
                 Button {
                     MacServices.reveal(selected.prefix(50).map(\.path))
                 } label: {
