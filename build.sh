@@ -28,6 +28,13 @@ rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 cp "$BIN" "$BUNDLE/Contents/MacOS/$APP"
 cp Resources/Info.plist "$BUNDLE/Contents/Info.plist"
+
+echo "==> Building the spacesweep command-line tool..."
+swift build -c release --product spacesweep-cli 2>&1 | grep -vE '^\[|Compiling|Emitting|Write' || true
+CLI="$(swift build -c release --show-bin-path)/spacesweep-cli"
+[ -x "$CLI" ] || { echo "CLI build failed - see errors above." >&2; exit 1; }
+mkdir -p "$BUNDLE/Contents/Resources/bin"
+cp "$CLI" "$BUNDLE/Contents/Resources/bin/spacesweep"
 printf 'APPL????' > "$BUNDLE/Contents/PkgInfo"
 
 if [ -f Resources/AppIcon.png ]; then

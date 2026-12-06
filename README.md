@@ -8,6 +8,28 @@ No Electron, no subscriptions, no telemetry. One Swift package; build it yoursel
 
 <p align="center"><img src="Resources/AppIcon.png" width="128" alt="SpaceSweep icon"></p>
 
+## Command line and AI agents
+
+The app ships a `spacesweep` command with the same engine, categories and safety checks, so scripts and agents such as Claude Code can clean your Mac for you. Put it on your PATH once:
+
+```bash
+mkdir -p ~/.local/bin && ln -sf /Applications/SpaceSweep.app/Contents/Resources/bin/spacesweep ~/.local/bin/spacesweep
+```
+
+(Add `~/.local/bin` to your PATH if it isn't already.) Then:
+
+```bash
+spacesweep disk                        # free space
+spacesweep scan                        # quick categories; --all adds large/stale/duplicate files
+spacesweep clean xcode.deriveddata     # dry run: shows what would go
+spacesweep clean xcode.deriveddata --yes   # moves it to the Trash
+spacesweep help
+```
+
+`clean` is a dry run unless you pass `--yes`, only removes items that a scan just found, takes only **safe** items unless you raise `--risk`, and moves things to the Trash unless you pass `--permanent`. Every command takes `--json`.
+
+To have Claude Code clean up for you, open a Claude Code session on your Mac and say: *"Free up disk space with the `spacesweep` command. Run `spacesweep agent-guide` first."* The guide tells the agent to dry-run first, clean safe items after one OK, and ask you about anything else. Give your terminal app Full Disk Access to let it see everything.
+
 ## What it scans
 
 Every category shows size, item count, **last opened**, modified date, kind and a **risk badge**:
